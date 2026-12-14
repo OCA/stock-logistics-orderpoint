@@ -292,7 +292,7 @@ class StockLocationReplenishmentComputer(models.TransientModel):
         rows = self.env.execute_query(
             SQL(
                 """
-            SELECT product_id, SUM(qty) AS qty
+            SELECT product_id, COALESCE(SUM(qty), 0) AS qty
             FROM (
                 %s
                 UNION ALL
