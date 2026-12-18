@@ -28,11 +28,13 @@ class ProcurementGroup(models.Model):
                     )
                     source_docs.add(source_doc)
             if source_docs:
-                # stock.picking object doesn't have field procurement_group_id,
-                # so we check if the source document is a picking to use the
-                # correct field (group_id)
+                # Some models use another field instead of "procurement_group_id"
+                exception_model_to_field = {
+                    "purchase.order": "group_id",
+                    "stock.picking": "group_id",
+                }
                 source_groups = [
-                    x.procurement_group_id if x._name != "stock.picking" else x.group_id
+                    x[exception_model_to_field.get(x._name, "procurement_group_id")]
                     for x in source_docs
                 ]
                 source_groups = self.env["procurement.group"].browse(
