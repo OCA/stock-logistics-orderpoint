@@ -84,3 +84,37 @@ class TestOrderpointPurchaseLink(BaseCommon):
         )
         self.assertTrue(purchase_order_line)
         self.assertEqual(len(purchase_order_line.source_group_ids), 1)
+
+    def test_po_procurement(self):
+        """The Procurement can be retrieved from a PO."""
+        # Arrange
+        product = self.product
+        po_form = tests.Form(self.env["purchase.order"])
+        po_form.partner_id = self.partner
+        with po_form.order_line.new() as line:
+            line.product_id = product
+            line.product_qty = -1
+        po = po_form.save()
+        po.button_approve()
+        replenish_wizard = (
+            self.env["product.replenish"]
+            .with_context(default_product_id=product.id)
+            .create({})
+        )
+        # pre-condition
+        forecast_data = self.env["stock.forecasted_product_product"].get_report_values(
+            product.ids
+        )
+        po_forecast_lines = filter(
+            lambda line: line["document_out"]["_name"] == po._name,
+            forecast_data["docs"]["lines"],
+        )
+        self.assertIn(po.id, [line["document_out"]["id"] for line in po_forecast_lines])
+
+        # Act
+        with tests.RecordCapturer(self.env["purchase.order"], []) as capturer:
+            replenish_wizard.launch_replenishment()
+
+        # Assert
+        generated_po = capturer.records
+        self.assertIn(po.name, generated_po.origin)
