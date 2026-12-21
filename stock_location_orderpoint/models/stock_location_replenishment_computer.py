@@ -278,7 +278,7 @@ class StockLocationReplenishmentComputer(models.TransientModel):
 
         # --- UNION ---
         final_sql = f"""
-            SELECT product_id, SUM(qty) AS qty
+            SELECT product_id, COALESCE(SUM(qty), 0) AS qty
             FROM (
                 {move_sql}
                 UNION ALL
